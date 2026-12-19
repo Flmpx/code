@@ -1,15 +1,21 @@
 # Fun_Func
-有趣的程序  
+> 有趣的程序  
 
-## C
+## 生成
+
+使用 `VS Code`, 然后将 [.vscode/tasks.json](https://flmpx.github.io/2026/12/19/vscode%E6%9E%84%E5%BB%BAc_cpp%E7%A8%8B%E5%BA%8F%E7%9A%84tasks/) 文件补全, 最后使用快捷键 `Ctrl + Shift + B` 即可生成  
+
+## 内容
 
 
-## C++
+### C++
+
+> 和 C++ 这门语言相关
 
 - [Guess Word](./cpp/guess_word.cpp)
 - [ReCord Planet Infomation](./cpp/record_planet_info.cpp)
 
-## net
+### Net
 
 > 网络相关
 
