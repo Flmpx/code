@@ -1,0 +1,179 @@
+#include <string.h>
+#include <getopt.h>
+#include <sys/socket.h>
+#include <arpa/inet.h>
+#include <stdlib.h>
+#include <errno.h>
+#include <limits.h>
+#include <stdio.h>
+#include <unistd.h>
+
+#define BUF_SIZE 1024
+
+#define CLOSE(fd, tag) \
+    do {if (close(fd) != 0) {perror(tag);}} while (0)
+
+void cmd_help(int fd) {
+    dprintf(fd, "Usage: client [-i <ip>]\n");
+    dprintf(fd, "              [-i <ip>] -- The Server IP(only ipv4)\n");
+    dprintf(fd, "              [-p <port>] -- The Server Port\n");
+}
+
+void print_sock_name(int fd, const char* tag) {
+    struct sockaddr_in addr;
+    socklen_t addr_len = sizeof(addr);
+    if (getsockname(fd, (struct sockaddr*)&addr, &addr_len) == -1) {
+        dprintf(STDERR_FILENO, "[%s]: UNKNOWN\n", tag);
+        errno = 0;
+        return;
+    }
+    
+    char ip[INET_ADDRSTRLEN];
+    if (inet_ntop(AF_INET, &addr.sin_addr, ip, sizeof(ip)) == NULL) {
+        dprintf(STDERR_FILENO, "[%s]: UNKNOWN\n", tag);
+        errno = 0;
+        return;
+    }
+    
+    int port = ntohs(addr.sin_port);
+    
+    dprintf(STDOUT_FILENO, "[%s] IP: %s PORT: %d\n", tag, ip, port);
+}
+
+void print_peer_name(int fd, const char* tag) {
+    struct sockaddr_in addr;
+    socklen_t addr_len = sizeof(addr);
+    if (getpeername(fd, (struct sockaddr*)&addr, &addr_len) == -1) {
+        dprintf(STDERR_FILENO, "[%s]: UNKNOWN\n", tag);
+        errno = 0;
+        return;
+    }
+    
+    char ip[INET_ADDRSTRLEN];
+    if (inet_ntop(AF_INET, &addr.sin_addr, ip, sizeof(ip)) == NULL) {
+        dprintf(STDERR_FILENO, "[%s]: UNKNOWN\n", tag);
+        errno = 0;
+        return;
+    }
+    
+    int port = ntohs(addr.sin_port);
+    
+    dprintf(STDOUT_FILENO, "[%s] IP: %s PORT: %d\n", tag, ip, port);
+}
+
+int get_int(const char* arg, int* num) {
+    char* end_ptr = NULL;
+    errno = 0;
+    long tmp_num = strtol(arg, &end_ptr, 10);
+    if (errno != 0) {
+        return -1;
+    }
+
+    if (*end_ptr != '\0') {
+        return -1;
+    }
+
+    if (tmp_num > INT_MAX || tmp_num < INT_MIN) {
+        return -1;
+    }
+
+    *num = tmp_num;
+
+    return 0;
+}
+
+int main(int argc, char* argv[]) 
+{
+    int ret = 0;
+
+    const char* ip_s = NULL;
+    int port = -1;
+
+    int opt;
+    while ((opt = getopt(argc, argv, ":i:p:")) != -1) {
+        switch (opt) {
+            case 'i': ip_s = optarg; break;
+            
+            case 'p': {
+                if (get_int(optarg, &port) != 0 || port < 0) {
+                    dprintf(STDERR_FILENO, "[%s] isn't a valid backlog\n", optarg);
+                    exit(EXIT_FAILURE);
+                }
+                break;
+            }
+            
+            case '?': {
+                dprintf(STDERR_FILENO, "Unknown option [%c]\n", optopt);
+                cmd_help(STDERR_FILENO);
+                exit(EXIT_FAILURE);
+            }
+
+            case ':': {
+                dprintf(STDERR_FILENO, "[-%c] missing argument\n", optopt);
+                cmd_help(STDERR_FILENO);
+                exit(EXIT_FAILURE);
+            }
+        }
+    }
+
+    if (optind < argc) {
+        dprintf(STDERR_FILENO, "Unknown argument [%s]\n", argv[optind]);
+        cmd_help(STDERR_FILENO);
+        exit(EXIT_FAILURE);
+    }
+
+    if (ip_s == NULL || port == -1) {
+        if (ip_s == NULL) {
+            dprintf(STDERR_FILENO, "Miss option [-i <ip>]\n");
+        }
+        if (port == -1) {
+            dprintf(STDERR_FILENO, "Miss option [-p <port>]\n");
+        }
+
+        cmd_help(STDERR_FILENO);
+        exit(EXIT_FAILURE);
+    }
+
+    struct sockaddr_in server_addr;
+    memset(&server_addr, 0, sizeof(server_addr));
+    
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_port = htons(port);
+    if ((ret = inet_pton(AF_INET, ip_s, &server_addr.sin_addr)) != 1) {
+        if (ret == 0) {
+            dprintf(STDERR_FILENO, "[%s] isn't a valid ip\n", ip_s);
+        }
+        perror("inet_pton");
+        exit(EXIT_FAILURE);
+    }
+
+    int server_sock = socket(AF_INET, SOCK_STREAM, 0);
+    if (server_sock == -1) {
+        perror("socket");
+        exit(EXIT_FAILURE);
+    }
+    
+    if (connect(server_sock, (struct sockaddr*)&server_addr, sizeof(server_addr)) != 0) {
+        perror("connect");
+        CLOSE(server_sock, "close<server-socket>");
+        exit(EXIT_FAILURE);
+    }
+    
+    print_sock_name(server_sock, "LOCAL");
+    print_peer_name(server_sock, "SERVER");
+    
+    const char* msg = "Hello, I'm Flmpx";
+    
+    int write_l = write(server_sock, msg, strlen(msg));
+    if (write_l == -1) {
+        perror("write");
+        CLOSE(server_sock, "close<server-socket>");
+        exit(EXIT_FAILURE);
+    }
+
+    dprintf(STDOUT_FILENO, "Write %d bytes of \"%s\"\n", write_l, msg);    
+
+    CLOSE(server_sock, "close<server_sock>");
+
+    return 0;
+}
