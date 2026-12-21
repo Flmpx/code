@@ -106,7 +106,7 @@ int main(int argc, char* argv[])
             
             case 'p': {
                 if (get_int(optarg, &port) != 0 || port < 0) {
-                    dprintf(STDERR_FILENO, "[%s] isn't a valid backlog\n", optarg);
+                    dprintf(STDERR_FILENO, "[%s] isn't a valid port\n", optarg);
                     exit(EXIT_FAILURE);
                 }
                 break;

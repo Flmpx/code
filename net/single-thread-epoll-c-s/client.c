@@ -42,7 +42,7 @@ int parse_cmd_to_addr(int argc, char* argv[], struct sockaddr_in* addr) {
             case 'p': {
                 if (get_int(optarg, &port) != 0 || port < 0) {
                     dprintf(STDERR_FILENO, "[%s] isn't a valid port\n", optarg);
-                    exit(EXIT_FAILURE);
+                    return -1;
                 }
                 break;
             }
@@ -50,13 +50,13 @@ int parse_cmd_to_addr(int argc, char* argv[], struct sockaddr_in* addr) {
             case '?': {
                 dprintf(STDERR_FILENO, "Unknown option [%c]\n", optopt);
                 cmd_help(STDERR_FILENO);
-                exit(EXIT_FAILURE);
+                return -1;
             }
     
             case ':': {
                 dprintf(STDERR_FILENO, "[-%c] missing argument\n", optopt);
                 cmd_help(STDERR_FILENO);
-                exit(EXIT_FAILURE);
+                return -1;
             }
         }
     }
@@ -64,7 +64,7 @@ int parse_cmd_to_addr(int argc, char* argv[], struct sockaddr_in* addr) {
     if (optind < argc) {
         dprintf(STDERR_FILENO, "Unknown argument [%s]\n", argv[optind]);
         cmd_help(STDERR_FILENO);
-        exit(EXIT_FAILURE);
+        return -1;
     }
     
     if (ip_s == NULL || port == -1) {
@@ -76,7 +76,7 @@ int parse_cmd_to_addr(int argc, char* argv[], struct sockaddr_in* addr) {
         }
     
         cmd_help(STDERR_FILENO);
-        exit(EXIT_FAILURE);
+        return -1;
     }
 
     memset(addr, 0, sizeof(*addr));
@@ -89,8 +89,10 @@ int parse_cmd_to_addr(int argc, char* argv[], struct sockaddr_in* addr) {
             dprintf(STDERR_FILENO, "[%s] isn't a valid ip\n", ip_s);
         }
         perror("inet_pton");
-        exit(EXIT_FAILURE);
+        return -1;
     }
+
+    return 0;
 }
 
 /* 交互 */

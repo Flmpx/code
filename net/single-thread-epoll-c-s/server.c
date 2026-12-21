@@ -50,7 +50,7 @@ int parse_cmd_to_addr(int argc, char* argv[], struct sockaddr_in* addr, int* bac
     while ((opt = getopt(argc, argv, ":b:i:p:")) != -1) {
         switch (opt) {
             case 'b': {
-                if (get_int(optarg, backlog) != 0 || backlog <= 0) {
+                if (get_int(optarg, backlog) != 0 || *backlog <= 0) {
                     dprintf(STDERR_FILENO, "[%s] isn't a valid backlog\n", optarg);
                     return -1;
                 }
