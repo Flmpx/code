@@ -162,16 +162,18 @@ int main(int argc, char* argv[])
     print_sock_name(server_sock, "LOCAL");
     print_peer_name(server_sock, "SERVER");
     
-    const char* msg = "Hello, I'm Flmpx";
+    char buf[BUF_SIZE];
+    memset(buf, 0, sizeof(buf));
     
-    int write_l = write(server_sock, msg, strlen(msg));
-    if (write_l == -1) {
-        perror("write");
+    int read_l = read(server_sock, buf, BUF_SIZE - 1);
+    if (read_l == -1) {
+        perror("read");
         CLOSE(server_sock, "close<server-socket>");
         exit(EXIT_FAILURE);
     }
 
-    dprintf(STDOUT_FILENO, "Write %d bytes of \"%s\"\n", write_l, msg);    
+    buf[read_l] = '\0';
+    dprintf(STDOUT_FILENO, "Get %d bytes: \"%s\"\n", read_l, buf);    
 
     CLOSE(server_sock, "close<server_sock>");
 

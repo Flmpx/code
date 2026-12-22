@@ -7,6 +7,14 @@
 #include <limits.h>
 #include <stdio.h>
 #include <unistd.h>
+#include <signal.h>
+#include <stdbool.h>
+
+static volatile sig_atomic_t running = true;
+
+void sig_handle(int sig) {
+    running = false;
+}
 
 #define BUF_SIZE 1024
 
@@ -85,6 +93,19 @@ int get_int(const char* arg, int* num) {
 
 int main(int argc, char* argv[])
 {
+    struct sigaction act;
+    memset(&act, 0, sizeof(act));
+    act.sa_handler = sig_handle;
+
+    if (sigaction(SIGINT, &act, NULL) == -1) {
+        perror("sigaction<SIGINT>");
+        exit(EXIT_FAILURE);
+    }
+    if (sigaction(SIGQUIT, &act, NULL) == -1) {
+        perror("sigaction<SIGQUIT>");
+        exit(EXIT_FAILURE);
+    }
+
     int ret = 0;
 
     const char* ip_s = NULL;
@@ -159,13 +180,13 @@ int main(int argc, char* argv[])
     
     if (bind(listen_sock, (struct sockaddr*)&listen_addr, sizeof(listen_addr)) != 0) {
         perror("bind");
-        CLOSE(listen_sock, "close<listen_sock>");
+        CLOSE(listen_sock, "close<listen sock>");
         exit(EXIT_FAILURE);
     }
     
     if (listen(listen_sock, backlog) != 0) {
         perror("bind");
-        CLOSE(listen_sock, "close<listen_sock>");
+        CLOSE(listen_sock, "close<listen sock>");
         exit(EXIT_FAILURE);
     }
     
@@ -174,32 +195,34 @@ int main(int argc, char* argv[])
     struct sockaddr_in client_addr;
     socklen_t client_addr_len = sizeof(client_addr);
     
-    int client_sock = accept(listen_sock, (struct sockaddr*)&client_addr, &client_addr_len);
-    if (client_sock == -1) {
-        perror("accept");
-        CLOSE(listen_sock, "close<listen_sock>");
-        exit(EXIT_FAILURE);
+    while (running) {
+        int client_sock = accept(listen_sock, (struct sockaddr*)&client_addr, &client_addr_len);
+        if (client_sock == -1) {
+            if (errno == EINTR) {
+                continue;
+            }
+
+            perror("accept");
+            CLOSE(listen_sock, "close<listen sock>");
+            exit(EXIT_FAILURE);
+        }
+
+        print_peer_name(client_sock, "CLIENT");
+        
+        const char* msg = "Hi! I'm Flmpx";
+
+        int write_l = write(client_sock, msg, strlen(msg));
+        if (write_l == -1) {
+            perror("write");
+            CLOSE(listen_sock, "close<listen sock>");
+            CLOSE(client_sock, "close<client sock>");
+            exit(EXIT_FAILURE);
+        }
+
+        CLOSE(client_sock, "close<client sock>");
     }
-    
-    print_sock_name(client_sock, "LOCAL");
-    print_peer_name(client_sock, "CLIENT");
-    
-    char buf[BUF_SIZE];
-    memset(buf, 0, sizeof(buf));
-    
-    int read_l = read(client_sock, buf, BUF_SIZE - 1);
-    if (read_l == -1) {
-        perror("read");
-        CLOSE(listen_sock, "close<listen_sock>");
-        CLOSE(client_sock, "close<client_sock>");
-        exit(EXIT_FAILURE);
-    }
-    buf[read_l] = '\0';
-    
-    dprintf(STDOUT_FILENO, "Get %d bytes: \"%s\"\n", read_l, buf);
-    
-    CLOSE(listen_sock, "close<listen_sock>");
-    CLOSE(client_sock, "close<client_sock>");
+
+    CLOSE(listen_sock, "close<listen sock>");
 
     return 0;
 }
