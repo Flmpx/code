@@ -15,11 +15,11 @@
 
 
 /* 是否正在运行 (若终止信号 `SIGINT/SIGQUIT` 来临, 则该值变为 `false` ) */
-static volatile int runing = true;
+static volatile sig_atomic_t running = true;
 
 /* 信号处理函数 */
 void sig_handle(int sig) {
-    runing = false;
+    running = false;
 }
 
 /* 打印帮助信息 */
@@ -108,7 +108,7 @@ int chat(int server_sock, struct sockaddr_in* server_addr) {
     char buf[BUF_SIZE];
     int size = 0;
 
-    while (runing) {
+    while (running) {
         size = 0;
 
         dprintf(STDOUT_FILENO, "Enter msg: ");

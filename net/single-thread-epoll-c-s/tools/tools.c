@@ -115,10 +115,10 @@ ssize_t write_ignore_sig(int __fd, const void *__buf, size_t __n) {
     }
 }
 
-/* 自动重启的 `recv` */
-ssize_t recv_ignore_sig(int __fd, void *__buf, size_t __n, int __flags) {
+/* 自动重启的 `read` */
+ssize_t read_ignore_sig(int __fd, void *__buf, size_t __nbytes) {
     while (true) {
-        ssize_t l = recv(__fd, __buf, __n, __flags);
+        ssize_t l = read(__fd, __buf, __nbytes);
         if (l >= 0) {
             return l;
         } else {

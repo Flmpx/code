@@ -17,14 +17,14 @@
 
 
 /* 是否正在运行 (若终止信号 `SIGINT/SIGQUIT` 来临, 则该值变为 `false` ) */
-static volatile int runing = true;
+static volatile sig_atomic_t running = true;
 
 /* 最大客户端接入数目 */
 #define MAX_CLIENT_NUM 2048
 
 /* 信号处理函数 */
 void sig_handle(int sig) {
-    runing = false;
+    running = false;
 }
 
 /* 打印帮助信息 */
@@ -236,11 +236,11 @@ int handle_client_msg(struct epoll_event* ev, int epfd, clist* list) {
     int client_fd = ((clist_node*)(ev->data.ptr))->fd;
     
     while (true) {
-        int l = recv_ignore_sig(client_fd, buf, BUF_SIZE - 1, 0);
+        int l = read_ignore_sig(client_fd, buf, BUF_SIZE - 1);
 
         if (l == -1) {
             if (errno != EAGAIN && errno != EWOULDBLOCK) {
-                perror("recv<client msg>");
+                perror("read<client msg>");
                 return -1;
             } else {
                 break;
@@ -260,7 +260,7 @@ int handle_client_msg(struct epoll_event* ev, int epfd, clist* list) {
             dprintf(STDOUT_FILENO, "%s", buf);
 
             while (buf[l - 1] != '\0') {
-                l = recv_ignore_sig(client_fd, buf, BUF_SIZE - 1, 0);
+                l = read_ignore_sig(client_fd, buf, BUF_SIZE - 1);
 
                 if (l == 0) break;  // 客户端还没发送 `\0` 就退出了, 这种情况此处无法处理
 
@@ -269,7 +269,7 @@ int handle_client_msg(struct epoll_event* ev, int epfd, clist* list) {
                     if (errno == EAGAIN || errno == EWOULDBLOCK) {
                         continue;
                     }
-                    perror("recv<client msg>");
+                    perror("read<client msg>");
                     return -1;
                 }
 
@@ -323,7 +323,7 @@ int chat(int listen_sock) {
             perror("epoll_wait");
             ok = false;
             goto clean;
-        } else if (!runing) {
+        } else if (!running) {
             goto clean;
         } else {
 

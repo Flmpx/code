@@ -18,14 +18,14 @@
 
 
 /* 是否正在运行 (若终止信号 `SIGINT/SIGQUIT` 来临, 则该值变为 `false` ) */
-static volatile int runing = true;
+static volatile sig_atomic_t running = true;
 
 /* 最大客户端接入数目 */
 #define MAX_CLIENT_NUM 1024
 
 /* 信号处理函数 */
 void sig_handle(int sig) {
-    runing = false;
+    running = false;
 }
 
 /* 打印帮助信息 */
@@ -380,7 +380,7 @@ int chat(int listen_sock, clist* clients, pthread_mutex_t* lock_list) {
             perror("epoll_wait");
             ok = false;
             goto clean;
-        } else if (!runing) {
+        } else if (!running) {
             goto clean;
         } else {
 
@@ -468,7 +468,7 @@ clean:
         CLOSE(listen_sock, "close<listen sock>");
     }
 
-    if (!ok) runing = false; // 意外情况, 通知其他线程结束 
+    if (!ok) running = false; // 意外情况, 通知其他线程结束 
 
     return NULL;
 }
@@ -524,7 +524,7 @@ int main(int argc, char* argv[])
     int suc_thread_num = 0;
     for (int i = 0; i < thread_num; i++, suc_thread_num++) {
         if (pthread_create(tids + i, NULL, thread_handle, &info) != 0) {
-            runing = false; //  出错, 通知已创建线程结束
+            running = false; //  出错, 通知已创建线程结束
             break;
         }
     }

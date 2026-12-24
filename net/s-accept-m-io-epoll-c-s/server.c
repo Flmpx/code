@@ -378,7 +378,6 @@ int main(int argc, char* argv[])
     }
 
     int ok = true;
-    int diff = 3 + thread_num * 2 + 1;
 
     int listen_sock = -1;
     bool* clients = NULL;
@@ -498,7 +497,7 @@ clean:
     if (clients != NULL) {
         for (int i = 0; i < MAX_CLIENT_NUM; i++) {
             if (clients[i]) {
-                CLOSE(i + diff, "close<client>");
+                CLOSE(i, "close<client>");
             }
         }
     }

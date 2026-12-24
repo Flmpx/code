@@ -12,7 +12,7 @@
 #define COLOR_DIM     "\033[2m"
 
 /* 缓冲区大小 */
-#define BUF_SIZE 16
+#define BUF_SIZE 1024
 
 /* 关闭文件描述符 */
 #define CLOSE(fd, tag) \
@@ -27,6 +27,6 @@ int get_int(const char* arg, int* num);
 int set_fd_unblock(int fd);
 
 ssize_t write_ignore_sig(int __fd, const void *__buf, size_t __n);
-ssize_t recv_ignore_sig(int __fd, void *__buf, size_t __n, int __flags);
+ssize_t read_ignore_sig(int __fd, void *__buf, size_t __nbytes);
 
 #endif
