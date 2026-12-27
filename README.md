@@ -23,8 +23,8 @@
 > 网络相关
 
 - [Get IP](./net/gip.c)
-- [Simple Client-Server Mode](./net/simple-c-s/)
+- [Simple Client Server](./net/simple-c-s/)
 - [Single Thread Epoll Client Server](./net/single-thread-epoll-c-s/)
 - [Multiple Thread Epoll Client Server](./net/multi-thread-epoll-c-s/)
 
-- [Single Accept And Multiple I/O Epoll Client Mode](./net/s-accept-m-io-epoll-c-s/)
+- [Single Accept And Multiple I/O Epoll Client Server](./net/s-accept-m-io-epoll-c-s/)

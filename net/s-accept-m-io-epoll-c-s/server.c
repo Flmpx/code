@@ -171,7 +171,7 @@ clean:
     else return -1;
 }
 
-/* 每个 I/O worker 进程至少局部的内容 */
+/* 每个 I/O worker 进程至少具备的内容 */
 struct worker_t {
     bool* clients;      // 客户fd的映射数组
     size_t* clients_s;  // 当前客户总数
