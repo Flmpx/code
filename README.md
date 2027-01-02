@@ -17,6 +17,7 @@
 
 - [Guess Word](./cpp/guess_word.cpp)
 - [ReCord Planet Infomation](./cpp/record_planet_info.cpp)
+- [C++捕获异常](./cpp/abnormal.cpp)
 
 ### Net
 
